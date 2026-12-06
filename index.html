@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Stunden">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Stunden</title>
+<style>
+:root{
+  --bg:#f2f2f7; --card:#fff; --label:#000; --label2:rgba(60,60,67,.6); --label3:rgba(60,60,67,.3);
+  --sep:rgba(60,60,67,.29); --fill:rgba(118,118,128,.12); --blue:#007aff; --red:#ff3b30; --green:#34c759;
+  --sheet:#f2f2f7;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#000; --card:#1c1c1e; --label:#fff; --label2:rgba(235,235,245,.6); --label3:rgba(235,235,245,.3);
+    --sep:rgba(84,84,88,.65); --fill:rgba(118,118,128,.24); --blue:#0a84ff; --red:#ff453a; --green:#30d158;
+    --sheet:#1c1c1e;
+  }
+  .sheet .group{background:#2c2c2e}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--label);
+  font:17px/1.29 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;
+  -webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none}
+body{padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 24px);min-height:100vh}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+
+/* Nav */
+.nav{display:flex;justify-content:space-between;align-items:center;height:44px}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;color:var(--blue)}
+.icon-btn svg{width:24px;height:24px}
+h1{font-size:34px;font-weight:700;letter-spacing:.37px;margin:2px 4px 12px}
+
+/* Segmented */
+.seg{display:flex;background:var(--fill);border-radius:9px;padding:2px;margin-bottom:16px;position:relative}
+.seg button{flex:1;height:28px;font-size:13px;font-weight:500;border-radius:7px;position:relative;z-index:1}
+.seg button.on{background:var(--card);box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04);font-weight:600}
+@media (prefers-color-scheme: dark){.seg button.on{background:#636366}}
+
+/* Period switcher */
+.period{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
+.period .lbl{font-size:20px;font-weight:600}
+.period button{color:var(--blue);width:44px;height:36px;display:grid;place-items:center}
+.period button:disabled{color:var(--label3)}
+.period svg{width:12px;height:20px}
+
+/* Summary */
+.summary{background:var(--card);border-radius:12px;padding:18px 16px 16px;margin-bottom:28px}
+.summary .k{font-size:13px;color:var(--label2);text-transform:uppercase;letter-spacing:-.08px}
+.summary .big{font-size:40px;font-weight:700;letter-spacing:-.5px;margin:2px 0 14px;font-variant-numeric:tabular-nums}
+.stats{display:flex;border-top:.5px solid var(--sep);padding-top:12px}
+.stats div{flex:1}
+.stats div+div{border-left:.5px solid var(--sep);padding-left:14px}
+.stats b{display:block;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.stats span{font-size:13px;color:var(--label2)}
+
+/* Grouped list */
+.hdr{font-size:13px;color:var(--label2);text-transform:uppercase;margin:0 16px 7px}
+.group{background:var(--card);border-radius:10px;overflow:hidden;margin-bottom:28px}
+.row{display:flex;align-items:center;min-height:60px;padding:10px 16px;position:relative;width:100%;text-align:left}
+.row:active{background:var(--fill)}
+.row+.row::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.row .l{flex:1;min-width:0}
+.row .t{font-size:17px}
+.row .s{font-size:15px;color:var(--label2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .r{text-align:right;font-variant-numeric:tabular-nums;margin-left:12px}
+.row .r .s{margin-top:2px}
+.chev{width:8px;height:14px;margin-left:10px;color:var(--label3);flex:none}
+.empty{text-align:center;color:var(--label2);padding:48px 24px 40px}
+.empty svg{width:56px;height:56px;color:var(--label3);margin-bottom:10px}
+.empty b{display:block;color:var(--label);font-size:20px;font-weight:600;margin-bottom:4px}
+
+/* Sheet */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .3s;z-index:10}
+.scrim.show{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:var(--sheet);
+  border-radius:12px 12px 0 0;transform:translateY(105%);transition:transform .38s cubic-bezier(.32,.72,0,1);
+  z-index:11;max-height:calc(100% - env(safe-area-inset-top) - 12px);overflow-y:auto;
+  padding:0 16px calc(env(safe-area-inset-bottom) + 20px)}
+.sheet.show{transform:none}
+.sheet-nav{display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;background:var(--sheet);z-index:1}
+.sheet-nav button{color:var(--blue);min-width:80px;text-align:left}
+.sheet-nav button:last-child{text-align:right;font-weight:600}
+.sheet-nav button:disabled{color:var(--label3)}
+.sheet-nav h2{font-size:17px;font-weight:600;margin:0}
+.field{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 16px;position:relative}
+.field+.field::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.field label{flex:1}
+.field input{font:inherit;color:var(--label);background:var(--fill);border:0;border-radius:7px;padding:6px 10px;
+  text-align:right;-webkit-appearance:none;appearance:none;min-height:34px}
+.field input[type=text],.field input[inputmode]{background:transparent;padding-right:0;width:55%}
+.field input[inputmode]{width:40%}
+.field input::placeholder{color:var(--label3)}
+.field .unit{color:var(--label2);margin-left:4px}
+.calc{text-align:center;color:var(--label2);font-size:15px;margin:-16px 0 28px;font-variant-numeric:tabular-nums}
+.calc b{color:var(--label);font-weight:600}
+.btn-row{width:100%;height:48px;text-align:center;color:var(--blue)}
+.btn-row.red{color:var(--red)}
+.btn-row+.btn-row{border-top:.5px solid var(--sep)}
+.foot{font-size:13px;color:var(--label2);margin:-20px 16px 28px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 30px);transform:translate(-50%,20px);
+  background:rgba(30,30,30,.92);color:#fff;font-size:15px;padding:10px 18px;border-radius:20px;opacity:0;
+  transition:.25s;z-index:20;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="nav">
+    <button class="icon-btn" id="btnSettings" aria-label="Einstellungen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+    <button class="icon-btn" id="btnAdd" aria-label="Eintrag hinzufügen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+  </div>
+  <h1>Stunden</h1>
+
+  <div class="seg" id="seg">
+    <button data-mode="month" class="on">Monat</button>
+    <button data-mode="year">Jahr</button>
+  </div>
+
+  <div class="period">
+    <button id="prev" aria-label="Zurück"><svg viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 2 10l8 8"/></svg></button>
+    <div class="lbl" id="periodLbl"></div>
+    <button id="next" aria-label="Weiter"><svg viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2 2 8 8-8 8"/></svg></button>
+  </div>
+
+  <div class="summary">
+    <div class="k">Verdienst</div>
+    <div class="big" id="sumMoney"></div>
+    <div class="stats">
+      <div><b id="sumHours"></b><span>Stunden</span></div>
+      <div><b id="sumDays"></b><span id="sumDaysLbl">Arbeitstage</span></div>
+      <div><b id="sumAvg"></b><span>Ø pro Std</span></div>
+    </div>
+  </div>
+
+  <div id="list"></div>
+</div>
+
+<!-- Eintrag-Sheet -->
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="entrySheet" role="dialog" aria-modal="true">
+  <div class="sheet-nav">
+    <button data-close>Abbrechen</button>
+    <h2 id="entryTitle">Neuer Eintrag</h2>
+    <button id="saveEntry">Sichern</button>
+  </div>
+  <div class="group">
+    <div class="field"><label for="fDate">Datum</label><input type="date" id="fDate"></div>
+    <div class="field"><label for="fStart">Beginn</label><input type="time" id="fStart"></div>
+    <div class="field"><label for="fEnd">Ende</label><input type="time" id="fEnd"></div>
+  </div>
+  <div class="group">
+    <div class="field"><label for="fRate">Stundenlohn</label><input id="fRate" inputmode="decimal" placeholder="0,00"><span class="unit">€</span></div>
+    <div class="field"><label for="fNote">Notiz</label><input type="text" id="fNote" placeholder="Optional"></div>
+  </div>
+  <div class="calc" id="calc"></div>
+  <div class="group" id="delGroup"><button class="btn-row red" id="delEntry">Eintrag löschen</button></div>
+</div>
+
+<!-- Einstellungs-Sheet -->
+<div class="sheet" id="setSheet" role="dialog" aria-modal="true">
+  <div class="sheet-nav">
+    <span style="min-width:80px"></span>
+    <h2>Einstellungen</h2>
+    <button data-close>Fertig</button>
+  </div>
+  <div class="hdr">Standard</div>
+  <div class="group">
+    <div class="field"><label for="sRate">Stundenlohn</label><input id="sRate" inputmode="decimal" placeholder="0,00"><span class="unit">€</span></div>
+  </div>
+  <div class="foot">Wird bei neuen Einträgen vorausgefüllt.</div>
+  <div class="hdr">Daten</div>
+  <div class="group">
+    <button class="btn-row" id="exportBtn">Backup exportieren</button>
+    <button class="btn-row" id="importBtn">Backup importieren</button>
+    <button class="btn-row" id="csvBtn">Als CSV exportieren</button>
+  </div>
+  <div class="foot">Alle Daten bleiben ausschließlich auf diesem iPhone. Ein Backup ab und zu schützt vor Verlust.</div>
+  <div class="group"><button class="btn-row red" id="wipeBtn">Alle Einträge löschen</button></div>
+  <input type="file" id="importFile" accept=".json,application/json" hidden>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const KEY = 'stunden.v1';
+  const $ = s => document.querySelector(s);
+  const eur = new Intl.NumberFormat('de-DE', {style:'currency', currency:'EUR'});
+  const num = (n, d=1) => n.toLocaleString('de-DE', {minimumFractionDigits:0, maximumFractionDigits:d});
+  const MONTHS = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+  const WD = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+
+  let db = load();
+  let mode = 'month';
+  const now = new Date();
+  let cur = {y: now.getFullYear(), m: now.getMonth()};
+  let editId = null;
+
+  function load(){
+    try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && Array.isArray(d.entries)) return d; } catch(e){}
+    return {rate: null, entries: []};
+  }
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e){ toast('Speichern fehlgeschlagen'); } }
+
+  const pad = n => String(n).padStart(2,'0');
+  const isoDate = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const parseNum = s => { const v = parseFloat(String(s).replace(/\s/g,'').replace(',','.')); return isFinite(v) ? v : null; };
+  const toMin = t => { const [h,m] = t.split(':').map(Number); return h*60+m; };
+  function minutes(e){ let d = toMin(e.end) - toMin(e.start); if (d <= 0) d += 1440; return d; } // über Mitternacht
+  const pay = e => minutes(e)/60 * (e.rate||0);
+  function dur(min){ const h = Math.floor(min/60), m = min%60; return m ? `${h} Std ${m} Min` : `${h} Std`; }
+
+  function inPeriod(e){
+    const [y,m] = e.date.split('-').map(Number);
+    return mode === 'month' ? (y === cur.y && m-1 === cur.m) : y === cur.y;
+  }
+
+  function render(){
+    $('#periodLbl').textContent = mode === 'month' ? `${MONTHS[cur.m]} ${cur.y}` : String(cur.y);
+    const items = db.entries.filter(inPeriod).sort((a,b) => (b.date+b.start).localeCompare(a.date+a.start));
+    const mins = items.reduce((s,e) => s + minutes(e), 0);
+    const money = items.reduce((s,e) => s + pay(e), 0);
+    const days = new Set(items.map(e => e.date)).size;
+    $('#sumMoney').textContent = eur.format(money);
+    $('#sumHours').textContent = num(mins/60, 2);
+    $('#sumDays').textContent = days;
+    $('#sumAvg').textContent = mins ? eur.format(money/(mins/60)) : '–';
+
+    const list = $('#list');
+    if (!items.length){
+      list.innerHTML = `<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/></svg>
+        <b>Keine Einträge</b>Tippe auf <span style="color:var(--blue)">+</span>, um deine Arbeitszeit einzutragen.</div>`;
+      return;
+    }
+    const chev = '<svg class="chev" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m1 1 6 6-6 6"/></svg>';
+
+    if (mode === 'month'){
+      list.innerHTML = '<div class="hdr">Einträge</div><div class="group">' + items.map(e => {
+        const d = new Date(e.date+'T12:00');
+        const sub = `${e.start} – ${e.end}${e.note ? ' · ' + esc(e.note) : ''}`;
+        return `<button class="row" data-id="${e.id}">
+          <div class="l"><div class="t">${WD[d.getDay()]}, ${d.getDate()}. ${MONTHS[d.getMonth()].slice(0,3)}.</div><div class="s">${sub}</div></div>
+          <div class="r"><div class="t">${eur.format(pay(e))}</div><div class="s">${num(minutes(e)/60,2)} h</div></div>${chev}</button>`;
+      }).join('') + '</div>';
+    } else {
+      const by = {};
+      items.forEach(e => { const m = +e.date.slice(5,7)-1; (by[m] ||= []).push(e); });
+      list.innerHTML = '<div class="hdr">Monate</div><div class="group">' + Object.keys(by).sort((a,b)=>b-a).map(m => {
+        const es = by[m], mi = es.reduce((s,e)=>s+minutes(e),0), mo = es.reduce((s,e)=>s+pay(e),0);
+        const dd = new Set(es.map(e=>e.date)).size;
+        return `<button class="row" data-month="${m}">
+          <div class="l"><div class="t">${MONTHS[m]}</div><div class="s">${dd} ${dd===1?'Tag':'Tage'}</div></div>
+          <div class="r"><div class="t">${eur.format(mo)}</div><div class="s">${num(mi/60,2)} h</div></div>${chev}</button>`;
+      }).join('') + '</div>';
+    }
+  }
+  const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  // Navigation
+  $('#seg').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    mode = b.dataset.mode;
+    document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('on', x === b));
+    render();
+  });
+  function shift(d){
+    if (mode === 'year') cur.y += d;
+    else { cur.m += d; if (cur.m < 0){cur.m = 11; cur.y--;} if (cur.m > 11){cur.m = 0; cur.y++;} }
+    render();
+  }
+  $('#prev').onclick = () => shift(-1);
+  $('#next').onclick = () => shift(1);
+  $('#list').addEventListener('click', e => {
+    const r = e.target.closest('.row'); if (!r) return;
+    if (r.dataset.id) openEntry(db.entries.find(x => x.id === r.dataset.id));
+    else { cur.m = +r.dataset.month; mode = 'month';
+      document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('on', x.dataset.mode === 'month')); render(); scrollTo(0,0); }
+  });
+
+  // Sheets
+  const scrim = $('#scrim');
+  let openSheet = null;
+  function show(el){ openSheet = el; el.scrollTop = 0; scrim.classList.add('show'); el.classList.add('show'); }
+  function hide(){ if (!openSheet) return; document.activeElement?.blur(); openSheet.classList.remove('show'); scrim.classList.remove('show'); openSheet = null; }
+  scrim.onclick = hide;
+  document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { if (b.closest('#setSheet')) saveSettings(); hide(); });
+
+  function openEntry(e){
+    editId = e ? e.id : null;
+    $('#entryTitle').textContent = e ? 'Eintrag' : 'Neuer Eintrag';
+    $('#delGroup').style.display = e ? '' : 'none';
+    const last = db.entries.slice().sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start))[0];
+    $('#fDate').value = e ? e.date : isoDate(new Date());
+    $('#fStart').value = e ? e.start : (last ? last.start : '08:00');
+    $('#fEnd').value = e ? e.end : (last ? last.end : '16:00');
+    const r = e ? e.rate : db.rate;
+    $('#fRate').value = r != null ? r.toFixed(2).replace('.', ',') : '';
+    $('#fNote').value = e ? (e.note || '') : '';
+    updCalc();
+    show($('#entrySheet'));
+  }
+  function readForm(){
+    return { date: $('#fDate').value, start: $('#fStart').value, end: $('#fEnd').value,
+             rate: parseNum($('#fRate').value), note: $('#fNote').value.trim() };
+  }
+  function updCalc(){
+    const f = readForm(), ok = f.date && f.start && f.end && f.start !== f.end;
+    $('#saveEntry').disabled = !ok;
+    if (!ok){ $('#calc').innerHTML = '&nbsp;'; return; }
+    const mi = minutes(f);
+    $('#calc').innerHTML = `${dur(mi)} · <b>${eur.format(mi/60*(f.rate||0))}</b>`;
+  }
+  ['#fDate','#fStart','#fEnd','#fRate'].forEach(s => $(s).addEventListener('input', updCalc));
+  $('#btnAdd').onclick = () => openEntry(null);
+  $('#saveEntry').onclick = () => {
+    const f = readForm(); if (!f.date || !f.start || !f.end) return;
+    if (editId){ Object.assign(db.entries.find(x => x.id === editId), f); }
+    else { db.entries.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2,6), ...f});
+      if (db.rate == null && f.rate != null) db.rate = f.rate; }
+    save();
+    const [y,m] = f.date.split('-').map(Number); cur = {y, m: m-1};
+    hide(); render(); toast(editId ? 'Geändert' : 'Gespeichert');
+  };
+  $('#delEntry').onclick = () => {
+    if (!confirm('Diesen Eintrag wirklich löschen?')) return;
+    db.entries = db.entries.filter(x => x.id !== editId); save(); hide(); render(); toast('Gelöscht');
+  };
+
+  // Einstellungen
+  $('#btnSettings').onclick = () => { $('#sRate').value = db.rate != null ? db.rate.toFixed(2).replace('.', ',') : ''; show($('#setSheet')); };
+  function saveSettings(){ db.rate = parseNum($('#sRate').value); save(); }
+
+  async function shareFile(name, text, type){
+    const file = new File([text], name, {type});
+    if (navigator.canShare && navigator.canShare({files:[file]})){
+      try { await navigator.share({files:[file]}); return; } catch(e){ if (e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  const stamp = () => isoDate(new Date());
+  $('#exportBtn').onclick = () => shareFile(`stunden-backup-${stamp()}.json`, JSON.stringify(db, null, 1), 'application/json');
+  $('#csvBtn').onclick = () => {
+    const rows = [['Datum','Beginn','Ende','Stunden','Stundenlohn','Betrag','Notiz']].concat(
+      db.entries.slice().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)).map(e =>
+        [e.date, e.start, e.end, num(minutes(e)/60,2), num(e.rate||0,2), num(pay(e),2), '"' + (e.note||'').replace(/"/g,'""') + '"']));
+    shareFile(`stunden-${stamp()}.csv`, '﻿' + rows.map(r => r.join(';')).join('\n'), 'text/csv');
+  };
+  $('#importBtn').onclick = () => $('#importFile').click();
+  $('#importFile').onchange = async ev => {
+    const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+    try {
+      const d = JSON.parse(await f.text());
+      if (!d || !Array.isArray(d.entries)) throw 0;
+      if (!confirm(`${d.entries.length} Einträge importieren? Vorhandene Daten werden ersetzt.`)) return;
+      db = {rate: d.rate ?? null, entries: d.entries}; save(); hide(); render(); toast('Importiert');
+    } catch(e){ toast('Ungültige Backup-Datei'); }
+  };
+  $('#wipeBtn').onclick = () => {
+    if (!confirm('Wirklich ALLE Einträge löschen? Das kann nicht rückgängig gemacht werden.')) return;
+    db.entries = []; save(); hide(); render(); toast('Alles gelöscht');
+  };
+
+  let tt; function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 1600); }
+
+  render();
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
